@@ -1,0 +1,34 @@
+name: Update Chromium Info
+
+on:
+  schedule:
+    - cron: '0 */6 * * *' # Проверка каждые 6 часов
+  workflow_dispatch:       # Кнопка для ручного запуска проверки
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch latest cyberrufus release
+        run: |
+          DATA=$(curl -s https://github.com)
+          VERSION=$(echo "$DATA" | jq -r '.tag_name' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+          URL=$(echo "$DATA" | jq -r '.assets[] | select(.name | test("mini_installer.*\\.exe$")) | .browser_download_url' | head -n 1)
+          
+          if [ -n "$VERSION" ] && [ -n "$URL" ]; then
+            echo -n "version=$VERSION;url=$URL" > update.txt
+          else
+            exit 1
+          fi
+
+      - name: Commit update.txt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add update.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update $VERSION" && git push)
