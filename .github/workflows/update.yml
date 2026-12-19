@@ -16,7 +16,10 @@ jobs:
 
       - name: Fetch latest cyberrufus release
         run: |
-          DATA=$(curl -s https://github.com)
+          DATA=$(curl -sf \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+  https://github.com)
           VERSION=$(echo "$DATA" | jq -r '.tag_name' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
           URL=$(echo "$DATA" | jq -r '.assets[] | select(.name | test("mini_installer.*\\.exe$")) | .browser_download_url' | head -n 1)
           
